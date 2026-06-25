@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  # contenedor nginx
+  nginx-gateway:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - svc_catalogo
+      - svc_prestamos
+      - svc_miembros
+    networks:
+      - microservices-net
+
+  # microservicio de Catalogo
+  svc_catalogo:
+    build: ./svc_catalogo
+    ports:
+      - "8091:8091"
+    environment:
+      REDIS_HOST: redis-cache
+      DB_HOST: postgres
+      DB_USER: postgres
+      DB_PASS: postgres
+    depends_on:
+      - redis-cache
+      - postgres
+    networks:
+      - microservices-net
+
+  # microservicio de Prestamos
+  svc_prestamos:
+    build: ./svc_prestamos
+    ports:
+      - "8092:8092"
+    environment:
+      REDIS_HOST: redis-cache
+      DB_HOST: postgres
+      DB_USER: postgres
+      DB_PASS: postgres
+    depends_on:
+      - redis-cache
+      - postgres
+    networks:
+      - microservices-net
+
+  # microservicio de Miembros
+  svc_miembros:
+    build: ./svc_miembros
+    ports:
+      - "8093:8093"
+    environment:
+      REDIS_HOST: redis-cache
+      DB_HOST: postgres
+      DB_USER: postgres
+      DB_PASS: postgres
+    depends_on:
+      - redis-cache
+      - postgres
+    networks:
+      - microservices-net
+
+  # contenedor de Redis
+  redis-cache:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    networks:
+      - microservices-net
+
+  # contenedor de PostgreSQL
+  postgres:
+    image: postgres:16
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - microservices-net
+
+networks:
+  microservices-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
